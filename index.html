@@ -18,6 +18,7 @@
     environment: 'prod-sae1',
     deploymentId: '0529398a-62fd-4c7c-b9c6-8c04e9d9700c'
   });
+</script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -132,8 +133,9 @@
 
   <main>
     <div class="brand">
-      <!-- Logo oficial: baixe do Brand Central e suba no repositório como genesys-logo.png -->
-      <img src="genesys-logo.png" alt="Genesys" onerror="this.remove()">
+      <!-- Logo oficial: suba no repositório como genesys-logo.png (ou .svg) -->
+      <img src="genesys-logo.png" alt="Genesys"
+           onerror="if(!this.dataset.tried){this.dataset.tried=1;this.src='genesys-logo.svg';}else{this.remove();}">
       <span class="tag">Workforce Management</span>
     </div>
 
