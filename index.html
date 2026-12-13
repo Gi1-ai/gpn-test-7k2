@@ -3,17 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Assistente de Aderência</title>
+  <title>AVA | Staffing &amp; Aderência</title>
+
+  <script src="https://sdk-cdn.mypurecloud.com/client-apps/2.6.0/purecloud-client-app-sdk.js"></script>
 
   <script type="text/javascript" charset="utf-8">
     (function (g, e, n, es, ys) {
       g['_genesysJs'] = e;
-      g[e] = g[e] || function () {
-        (g[e].q = g[e].q || []).push(arguments)
-      };
+      g[e] = g[e] || function () { (g[e].q = g[e].q || []).push(arguments); };
       g[e].t = 1 * new Date();
       g[e].c = es;
-      ys = document.createElement('script'); ys.async = 1; ys.src = n; ys.charset = 'utf-8'; document.head.appendChild(ys);
+      ys = document.createElement('script'); ys.async = 1; ys.charset = 'utf-8';
+      ys.src = n; document.head.appendChild(ys);
     })(window, 'Genesys', 'https://apps.sae1.pure.cloud/genesys-bootstrap/genesys.min.js', {
       environment: 'prod-sae1',
       deploymentId: '0529398a-62fd-4c7c-b9c6-8c04e9d9700c'
@@ -22,239 +23,487 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <style>
     :root {
-      --ink: #0d1a3a;
-      --ink-2: #13244c;
-      --line: rgba(255, 255, 255, 0.06);
+      --bg: #0d1a3a;
+      --bg-card: #13244c;
+      --line: rgba(255, 255, 255, 0.08);
       --text: #eef1f8;
       --muted: #9aa6c3;
       --accent: #ff5a26;
-      --queue: #2c5f7c;
-      --break: #5f5396;
-      --lunch: #7d6536;
-      --meeting: #3e6b55;
+      --ok: #3d9a6a;
+      --warn: #d4a017;
     }
     * { box-sizing: border-box; }
     html, body { height: 100%; margin: 0; }
     body {
       font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
-      background: var(--ink);
+      background: var(--bg);
       color: var(--text);
+      line-height: 1.45;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .header-text { flex: 1; min-width: 200px; }
+    .header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin: 0 0 4px;
+      letter-spacing: -0.02em;
+    }
+    .header .sub { font-size: 0.85rem; color: var(--muted); margin: 0; }
+    .pill {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+    .tab {
+      font: inherit;
+      cursor: pointer;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--text);
+    }
+    .tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
       overflow: hidden;
     }
-
-    /* Fundo: grade de escala WFM */
-    .schedule {
-      position: fixed; inset: 0;
-      padding: 56px 0 24px;
-      opacity: 0.55;
-      pointer-events: none;
+    .card-h {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      font-weight: 600;
+      font-size: 0.95rem;
     }
-    .hours {
-      position: absolute; top: 20px; left: 0; right: 0; height: 20px;
-      font-size: 11px; color: var(--muted);
+    .card-b { padding: 16px; }
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
     }
-    .hours span { position: absolute; transform: translateX(-50%); }
-    .rows { position: relative; height: 100%; display: flex; flex-direction: column; gap: 10px; }
-    .row { position: relative; flex: 1; max-height: 26px; border-top: 1px solid var(--line); }
-    .block { position: absolute; top: 4px; bottom: 4px; border-radius: 4px; }
-    .q { background: var(--queue); }
-    .b { background: var(--break); }
-    .l { background: var(--lunch); }
-    .m { background: var(--meeting); }
-    .dev { outline: 1.5px solid var(--accent); outline-offset: 1px; }
-    .gridline { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
-    .now {
-      position: absolute; top: 40px; bottom: 0; width: 2px;
-      background: var(--accent);
-      box-shadow: 0 0 0 4px rgba(255, 90, 38, 0.12);
+    .stat label {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
     }
-
-    /* Véu para legibilidade do conteúdo */
-    .scrim {
-      position: fixed; inset: 0; pointer-events: none;
-      background: linear-gradient(100deg, var(--ink) 0%, rgba(13,26,58,0.92) 38%, rgba(13,26,58,0.35) 75%, rgba(13,26,58,0.15) 100%);
+    .stat strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+    label.field { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  input[type="number"] {
+      width: 72px;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--text);
+      font: inherit;
     }
-
-    /* Conteúdo */
-    main {
-      position: relative; z-index: 1;
-      height: 100%;
-      display: flex; flex-direction: column; justify-content: center;
-      padding: 48px clamp(24px, 6vw, 88px);
-      max-width: 640px;
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .range-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 4px;
     }
-    .brand { display: flex; align-items: center; gap: 14px; margin-bottom: 40px; min-height: 28px; }
-    .brand img { height: 28px; width: auto; }
-    .brand .tag { font-size: 13px; color: var(--muted); padding-left: 14px; border-left: 1px solid rgba(255,255,255,0.18); }
-    h1 {
-      font-size: clamp(2.2rem, 4.5vw, 3.4rem);
-      font-weight: 700; line-height: 1.05; letter-spacing: -0.02em;
-      margin: 0 0 18px;
+    .range-meta span:last-child { color: var(--muted); }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .btn {
+      font: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-weight: 600;
     }
-    .lead { font-size: 1.05rem; line-height: 1.6; color: var(--muted); margin: 0 0 32px; max-width: 46ch; }
-    .clock { display: flex; align-items: baseline; gap: 10px; margin-bottom: 28px; }
-    .clock strong { font-size: 1.6rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--accent); }
-    .clock span { font-size: 0.9rem; color: var(--muted); }
-
-    .prompts { display: flex; flex-direction: column; gap: 10px; max-width: 460px; }
-    .prompts p { font-size: 0.85rem; color: var(--muted); margin: 0 0 4px; }
+    .btn-primary { background: var(--accent); color: #fff; width: 100%; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--line);
+    }
+    .callout {
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(212, 160, 23, 0.35);
+      background: rgba(212, 160, 23, 0.08);
+      font-size: 0.9rem;
+    }
+    .callout strong { display: block; margin-bottom: 4px; color: #f0c96b; }
+    .hint { font-size: 0.8rem; color: var(--muted); margin: 0; }
+    .prompts { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
     .prompt {
-      text-align: left; font: inherit; font-size: 0.95rem;
-      color: var(--text); background: var(--ink-2);
-      border: 1px solid rgba(255,255,255,0.10);
-      border-radius: 10px; padding: 12px 16px; cursor: pointer;
-      transition: border-color .15s, background .15s;
+      text-align: left;
+      font: inherit;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
     }
-    .prompt:hover { border-color: var(--accent); background: #182c5a; }
-    .prompt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-    .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 36px; font-size: 12px; color: var(--muted); }
-    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-
-    #status { margin-top: 20px; font-size: 0.85rem; color: var(--muted); min-height: 1.2em; }
-
-    @media (max-width: 720px) {
-      .scrim { background: rgba(13,26,58,0.88); }
-      main { max-width: none; }
+    .prompt:hover { border-color: var(--accent); }
+    #status {
+      margin-top: 16px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      min-height: 1.2em;
     }
+    .logo { height: 26px; width: auto; flex-shrink: 0; }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <div class="schedule" aria-hidden="true">
-    <div class="hours" id="hours"></div>
-    <div class="rows" id="rows"></div>
-    <div class="now" id="now"></div>
+  <div class="wrap">
+    <header class="header">
+      <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152.622 30.911" aria-label="Genesys" role="img">
+        <g transform="translate(-5776 73)"><g transform="translate(0 10)">
+          <path d="M66.1,34.577V11.6H79.052v2.268H68.442v7.976h9.513v2.2H68.442v8.269h10.61v2.268Z" transform="translate(5756.199 -87.105)" fill="#eef1f8"/>
+          <path d="M22.045,2.956a1.39,1.39,0,1,1,0,2.781h-.073A1.36,1.36,0,0,1,20.655,4.42,1.748,1.748,0,0,1,21.021,3.4a1.329,1.329,0,0,1,1.024-.439m0-1.756A3.148,3.148,0,0,0,21.9,7.493h.146a3.123,3.123,0,0,0,3.147-3.147A3.123,3.123,0,0,0,22.045,1.2Z" transform="translate(5769.467 -84.2)" fill="#ff5a26"/>
+          <path d="M17.108,30.622a3.22,3.22,0,1,1,0,6.439H13.669a3.22,3.22,0,1,1,0-6.439h3.439m0-2.122H13.669a5.269,5.269,0,0,0,0,10.537h3.439a5.269,5.269,0,0,0,0-10.537Z" transform="translate(5772.283 -91.638)" fill="#ff5a26"/>
+          <path d="M15.391,13.722a3.22,3.22,0,1,1,0,6.439H7.269a3.22,3.22,0,1,1,0-6.439h8.122m0-2.122H7.269a5.269,5.269,0,0,0,0,10.537h8.122a5.269,5.269,0,0,0,0-10.537Z" transform="translate(5774 -87.034)" fill="#ff5a26"/>
+          <path d="M118,34.577V11.6h12.952v2.268h-10.61v7.976h9.513v2.2h-9.513v8.269h10.61v2.268Z" transform="translate(5742.276 -87.105)" fill="#eef1f8"/>
+          <path d="M46.757,24.591h5.488V26.42c0,4.464-2.854,6.073-5.488,6.073s-5.488-1.61-5.488-6.073V19.542c0-4.464,2.854-6.073,5.488-6.073a5.215,5.215,0,0,1,5.415,4.683H54.44A7.438,7.438,0,0,0,46.757,11.2C42.073,11.2,39,14.566,39,19.542V26.42c0,4.976,3.147,8.342,7.757,8.342,4.683,0,7.757-3.366,7.757-8.342v-4.1H46.757Z" transform="translate(5763.469 -86.998)" fill="#eef1f8"/>
+        </g></g>
+      </svg>
+      <div class="header-text">
+        <h1>AVA | Staffing Simulator</h1>
+        <p class="sub">Planning Group GNP-PG · Fila GPN-cursorc-queue · BU Cursor_Test</p>
+      </div>
+      <span class="pill">Client App</span>
+    </header>
+
+    <nav class="tabs" aria-label="Seções">
+      <button type="button" class="tab active" data-tab="dimensionamento">Dimensionamento</button>
+      <button type="button" class="tab" data-tab="aderencia">Aderência</button>
+    </nav>
+
+    <section id="panel-dimensionamento" class="panel active">
+      <div class="grid">
+        <div class="card">
+          <div class="card-h">Entrada</div>
+          <div class="card-b stack">
+            <div class="stats">
+              <div class="stat">
+                <label>Volume real fila (1 h)</label>
+                <strong id="base-volume">—</strong>
+              </div>
+              <div class="stat">
+                <label>Operadores planejados</label>
+                <strong id="base-planned">—</strong>
+              </div>
+            </div>
+            <div>
+              <label class="field">Meta de serviço (simulação)</label>
+              <p class="hint">Independente do NS configurado no Genesys.</p>
+              <div class="row" style="margin-top:8px">
+                <input type="number" id="ns-pct" value="80" min="1" max="99" aria-label="Percentual NS">
+                <span>% em</span>
+                <input type="number" id="ns-sec" value="20" min="1" max="600" aria-label="Segundos NS">
+                <span>segundos</span>
+              </div>
+            </div>
+            <div>
+              <div class="range-meta">
+                <span>Variação de volume</span>
+                <span id="volume-delta-label">+0%</span>
+              </div>
+              <input type="range" id="volume-delta" min="-50" max="100" value="0" aria-label="Variação de volume">
+              <p class="hint" id="volume-simulated">Volume simulado: —</p>
+            </div>
+            <div>
+              <div class="range-meta">
+                <span>Shrinkage</span>
+                <span id="shrinkage-label">25%</span>
+              </div>
+              <input type="range" id="shrinkage" min="0" max="50" value="25" aria-label="Shrinkage">
+            </div>
+            <p class="hint" id="aht-hint">AHT usado no cálculo: — (média da fila, API)</p>
+            <button type="button" class="btn btn-primary" id="btn-simulate" disabled>Simular dimensionamento</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h">Resultado estimado</div>
+          <div class="card-b stack">
+            <div class="stats">
+              <div class="stat">
+                <label>Operadores necessários</label>
+                <strong id="out-required">—</strong>
+              </div>
+              <div class="stat">
+                <label>Gap vs. planejado</label>
+                <strong id="out-gap">—</strong>
+              </div>
+            </div>
+            <div class="callout hidden" id="out-callout">
+              <strong>Recomendação para o cenário</strong>
+              <span id="out-message"></span>
+            </div>
+            <p class="hint" id="wfm-hint"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-aderencia" class="panel">
+      <div class="card">
+        <div class="card-h">Assistente de aderência</div>
+        <div class="card-b">
+          <p class="hint">Report e sync via GPN-cursorc-update-members. O chat AVA usa o Messenger ao lado.</p>
+          <div class="actions-row" style="margin:12px 0">
+            <button type="button" class="btn btn-secondary" id="btn-report" disabled>Report (reportOnly)</button>
+            <button type="button" class="btn btn-secondary" id="btn-sync" disabled>Sync aderência</button>
+          </div>
+          <p class="hint">Perguntas sugeridas</p>
+          <div class="prompts">
+            <button type="button" class="prompt">Quantos operadores estão fora de aderência agora?</button>
+            <button type="button" class="prompt">Quem está em pausa além do previsto?</button>
+            <button type="button" class="prompt">Faça um resumo da aderência da fila</button>
+            <button type="button" class="prompt">Ajuste a fila para quem está fora de aderência</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <p id="status">Inicializando…</p>
   </div>
-  <div class="scrim" aria-hidden="true"></div>
-
-  <main>
-    <div class="brand">
-      <!-- Logo oficial: suba no repositório como genesys-logo.png (ou .svg) -->
-      <img src="genesys-logo.png" alt="Genesys"
-           onerror="if(!this.dataset.tried){this.dataset.tried=1;this.src='genesys-logo.svg';}else{this.remove();}">
-      <span class="tag">Workforce Management</span>
-    </div>
-
-    <h1>Assistente de aderência</h1>
-    <p class="lead">Pergunte como a sua equipe está em relação à escala. O assistente consulta a aderência em tempo real e sugere ajustes na fila quando o impacto é negativo.</p>
-
-    <div class="clock">
-      <strong id="clock">--:--</strong>
-      <span>hora atual na escala</span>
-    </div>
-
-    <div class="prompts">
-      <p>Comece por uma destas perguntas</p>
-      <button class="prompt">Quantos operadores estão fora de aderência agora?</button>
-      <button class="prompt">Quem está em pausa além do previsto?</button>
-      <button class="prompt">Faça um resumo da aderência da fila</button>
-      <button class="prompt">Ajuste a fila para quem está fora de aderência</button>
-    </div>
-
-    <p id="status">Carregando o assistente…</p>
-
-    <div class="legend" aria-label="Legenda da escala ao fundo">
-      <span><i style="background:var(--queue)"></i>Em fila</span>
-      <span><i style="background:var(--break)"></i>Pausa</span>
-      <span><i style="background:var(--lunch)"></i>Almoço</span>
-      <span><i style="background:var(--meeting)"></i>Reunião</span>
-      <span><i style="background:transparent;outline:1.5px solid var(--accent)"></i>Fora de aderência</span>
-    </div>
-  </main>
 
   <script>
-    // ---------- Fundo: escala WFM ----------
-    var START = 8, END = 20; // janela de 08h às 20h
-    function pct(h) { return ((h - START) / (END - START)) * 100; }
+    (function () {
+      var CONFIG = {
+        apiHost: "api.sae1.pure.cloud",
+        queueId: "521a22ae-eb6c-4e92-a8c3-6a31a1501dbb",
+        dataTableId: "d588eeae-d565-4fe3-9674-1ec0c9d64d3d",
+        staffingActionId: "custom_-_3c44fabf-8b25-4163-9394-623c1fb0b484",
+        adherenceActionId: "custom_-_e73b7445-2886-4bc8-b29e-d3f9e7aa8410",
+        businessUnitName: "Cursor_Test",
+        planningGroupName: "GNP-PG",
+        lookaheadHours: 72
+      };
 
-    var hours = document.getElementById("hours");
-    var schedule = document.querySelector(".schedule");
-    for (var h = START; h <= END; h += 2) {
-      var s = document.createElement("span");
-      s.style.left = pct(h) + "%";
-      s.textContent = (h < 10 ? "0" : "") + h + "h";
-      hours.appendChild(s);
-      var g = document.createElement("div");
-      g.className = "gridline";
-      g.style.left = pct(h) + "%";
-      schedule.appendChild(g);
-    }
+      var accessToken = null;
+      var messengerReady = false;
+      var statusEl = document.getElementById("status");
 
-    // Escalas fictícias e fixas (sempre iguais a cada carregamento)
-    var shifts = [
-      [8, 0], [8.5, 1], [9, 0], [9, 2], [10, 0], [10.5, 3], [11, 0],
-      [8, 2], [9.5, 0], [10, 1], [11, 3], [8.5, 0], [9, 3], [10, 2],
-      [11, 1], [8, 3], [9.5, 2], [10.5, 0]
-    ];
-    var rows = document.getElementById("rows");
-    shifts.forEach(function (sh, i) {
-      var start = sh[0], v = sh[1], end = start + 9;
-      var row = document.createElement("div");
-      row.className = "row";
-      var blocks = [
-        ["q", start, end],
-        ["b", start + 2 + v * 0.25, start + 2.25 + v * 0.25],
-        ["l", start + 4 + (v % 2) * 0.5, start + 5 + (v % 2) * 0.5],
-        ["b", start + 7 - v * 0.25, start + 7.25 - v * 0.25]
-      ];
-      if (v === 3) blocks.push(["m", start + 5.5, start + 6.5]);
-      blocks.forEach(function (b, j) {
-        var el = document.createElement("div");
-        el.className = "block " + b[0];
-        if ((i === 3 || i === 9 || i === 14) && j === 1) el.className += " dev";
-        el.style.left = pct(b[1]) + "%";
-        el.style.width = (pct(b[2]) - pct(b[1])) + "%";
-        row.appendChild(el);
-      });
-      rows.appendChild(row);
-    });
+      function setStatus(msg) { statusEl.textContent = msg || ""; }
 
-    // Linha do "agora"
-    function tick() {
-      var d = new Date();
-      var hh = d.getHours(), mm = d.getMinutes();
-      var t = Math.min(Math.max(hh + mm / 60, START), END);
-      document.getElementById("now").style.left = pct(t) + "%";
-      document.getElementById("clock").textContent =
-        (hh < 10 ? "0" : "") + hh + ":" + (mm < 10 ? "0" : "") + mm;
-    }
-    tick();
-    setInterval(tick, 30000);
+      function formatNum(n) {
+        if (n == null || isNaN(n)) return "—";
+        return Number(n).toLocaleString("pt-BR");
+      }
 
-    // ---------- Messenger ----------
-    var status = document.getElementById("status");
-    var ready = false;
+      function updateVolumeLabel() {
+        var v = Number(document.getElementById("volume-delta").value);
+        var sign = v >= 0 ? "+" : "";
+        document.getElementById("volume-delta-label").textContent = sign + v + "%";
+      }
 
-    (function waitForGenesys() {
-      if (typeof window.Genesys !== "function") return setTimeout(waitForGenesys, 200);
-      Genesys("subscribe", "Messenger.ready", function () {
-        ready = true;
-        status.textContent = "Assistente pronto. Clique numa pergunta ou no botão do chat.";
-      });
-    })();
+      function updateShrinkageLabel() {
+        document.getElementById("shrinkage-label").textContent =
+          document.getElementById("shrinkage").value + "%";
+      }
 
-    setTimeout(function () {
-      if (!ready) status.textContent =
-        "O chat não carregou. Confira se o snippet foi colado e se este domínio está liberado na deployment.";
-    }, 15000);
-
-    document.querySelectorAll(".prompt").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        if (!ready) { status.textContent = "Aguarde o assistente terminar de carregar."; return; }
-        var msg = btn.textContent;
-        Genesys("command", "Messenger.open", {}, function () {
-          Genesys("command", "MessagingService.sendMessage", { message: msg },
-            function () { status.textContent = "Pergunta enviada."; },
-            function () { status.textContent = "Não foi possível enviar. Escreva a pergunta no chat."; });
-        }, function () {
-          Genesys("command", "MessagingService.sendMessage", { message: msg });
+      document.querySelectorAll(".tab").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          document.querySelectorAll(".tab").forEach(function (b) { b.classList.remove("active"); });
+          document.querySelectorAll(".panel").forEach(function (p) { p.classList.remove("active"); });
+          btn.classList.add("active");
+          document.getElementById("panel-" + btn.getAttribute("data-tab")).classList.add("active");
         });
       });
-    });
+
+      document.getElementById("volume-delta").addEventListener("input", updateVolumeLabel);
+      document.getElementById("shrinkage").addEventListener("input", updateShrinkageLabel);
+      updateVolumeLabel();
+      updateShrinkageLabel();
+
+      function executeAction(actionId, body) {
+        if (!accessToken) return Promise.reject(new Error("Sem token de acesso"));
+        var payload = Object.assign({}, body, { accessToken: accessToken });
+        return fetch("https://" + CONFIG.apiHost + "/api/v2/integrations/actions/" + actionId + "/execute", {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + accessToken,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        }).then(function (res) {
+          return res.json().then(function (data) {
+            if (!res.ok) throw new Error(data.message || ("HTTP " + res.status));
+            return data;
+          });
+        });
+      }
+
+      function renderWhatIf(result) {
+        var base = result.baseline || {};
+        var rec = result.recommendation || {};
+        document.getElementById("base-volume").textContent = formatNum(base.volumePerHour);
+        document.getElementById("base-planned").textContent = formatNum(base.plannedAgents);
+        document.getElementById("out-required").textContent = formatNum(rec.requiredAgents);
+        var gap = rec.staffingGap;
+        document.getElementById("out-gap").textContent =
+          gap == null ? "—" : (gap > 0 ? "+" + gap : String(gap));
+        var volDelta = Number(document.getElementById("volume-delta").value);
+        var sim = (result.assumptions && result.assumptions.simulatedVolumePerHour) || null;
+        document.getElementById("volume-simulated").textContent =
+          "Volume simulado: " + formatNum(sim) + " / h";
+        if (base.ahtSeconds != null) {
+          document.getElementById("aht-hint").textContent =
+            "AHT usado no cálculo: " + base.ahtSeconds + " s (média da fila, API)";
+        }
+        var callout = document.getElementById("out-callout");
+        if (rec.message) {
+          callout.classList.remove("hidden");
+          document.getElementById("out-message").textContent = rec.message;
+        }
+        var wfm = base.wfm;
+        if (wfm && base.plannedAgentsSource === "wfmPublishedSchedule") {
+          document.getElementById("wfm-hint").textContent =
+            "Planejado via WFM (" + (wfm.staffingSource || "escala") + ") · semana " +
+            (wfm.weekDate || "—");
+        } else if (base.plannedAgentsSource) {
+          document.getElementById("wfm-hint").textContent =
+            "Fonte planejado: " + base.plannedAgentsSource;
+        }
+      }
+
+      function runSimulate() {
+        var btn = document.getElementById("btn-simulate");
+        btn.disabled = true;
+        setStatus("Executando simulação…");
+        executeAction(CONFIG.staffingActionId, {
+          queueId: CONFIG.queueId,
+          businessUnitName: CONFIG.businessUnitName,
+          planningGroupName: CONFIG.planningGroupName,
+          serviceLevelPercent: Number(document.getElementById("ns-pct").value),
+          serviceLevelSeconds: Number(document.getElementById("ns-sec").value),
+          volumeDeltaPercent: Number(document.getElementById("volume-delta").value),
+          shrinkagePercent: Number(document.getElementById("shrinkage").value),
+          lookaheadHours: CONFIG.lookaheadHours
+        }).then(function (result) {
+          if (!result.success) throw new Error(result.message || "Falha na simulação");
+          renderWhatIf(result);
+          setStatus("Simulação concluída.");
+        }).catch(function (err) {
+          setStatus("Erro: " + (err.message || String(err)));
+        }).finally(function () {
+          btn.disabled = !accessToken;
+        });
+      }
+
+      document.getElementById("btn-simulate").addEventListener("click", runSimulate);
+
+      function runAdherence(reportOnly) {
+        setStatus(reportOnly ? "Report de aderência…" : "Sync de aderência…");
+        var body = {
+          operation: "sync_adherence",
+          queueId: CONFIG.queueId,
+          dataTableId: CONFIG.dataTableId,
+          reportOnly: !!reportOnly,
+          outOfAdherenceSeconds: 120
+        };
+        executeAction(CONFIG.adherenceActionId, body).then(function (result) {
+          if (!result.success) throw new Error(result.message || "Falha");
+          setStatus(reportOnly
+            ? "Report OK. Processados: " + (result.processed != null ? result.processed : "—")
+            : "Sync OK. Processados: " + (result.processed != null ? result.processed : "—"));
+        }).catch(function (err) {
+          setStatus("Erro: " + (err.message || String(err)));
+        });
+      }
+
+      document.getElementById("btn-report").addEventListener("click", function () { runAdherence(true); });
+      document.getElementById("btn-sync").addEventListener("click", function () { runAdherence(false); });
+
+      function enableActions() {
+        document.getElementById("btn-simulate").disabled = !accessToken;
+        document.getElementById("btn-report").disabled = !accessToken;
+        document.getElementById("btn-sync").disabled = !accessToken;
+      }
+
+      function initMessenger() {
+        (function waitForGenesys() {
+          if (typeof window.Genesys !== "function") return setTimeout(waitForGenesys, 200);
+          Genesys("subscribe", "Messenger.ready", function () {
+            messengerReady = true;
+            if (accessToken) setStatus("Pronto. Simule dimensionamento ou use aderência / chat.");
+          });
+        })();
+        document.querySelectorAll(".prompt").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            if (!messengerReady) { setStatus("Aguarde o Messenger carregar."); return; }
+            var msg = btn.textContent;
+            Genesys("command", "Messenger.open", {}, function () {
+              Genesys("command", "MessagingService.sendMessage", { message: msg },
+                function () { setStatus("Pergunta enviada ao chat."); },
+                function () { setStatus("Envie a pergunta manualmente no chat."); });
+            }, function () {
+              Genesys("command", "MessagingService.sendMessage", { message: msg });
+            });
+          });
+        });
+      }
+
+      function initClientApp() {
+        if (typeof purecloud === "undefined" || !purecloud.ClientApp) {
+          setStatus("Abra esta página como Client App no Genesys para executar as actions.");
+          return;
+        }
+        var clientApp = purecloud.ClientApp.instance();
+        clientApp.lifecycle.addOnLoadHandler(function (client) {
+          client.requestAccessToken()
+            .then(function (token) {
+              accessToken = token;
+              enableActions();
+              setStatus("Autenticado. Clique em Simular dimensionamento ou use aderência.");
+            })
+            .catch(function () {
+              setStatus("Não foi possível obter token. Verifique permissões do Client App (integrations:action execute).");
+            });
+        });
+      }
+
+      initMessenger();
+      initClientApp();
+    })();
   </script>
 </body>
 </html>
